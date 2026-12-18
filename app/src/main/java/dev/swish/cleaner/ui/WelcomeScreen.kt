@@ -22,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.dp
 fun WelcomeScreen(
     permissionDenied: Boolean,
     onCleanGallery: () -> Unit,
-    onTryDemo: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = scheme.background) {
@@ -69,7 +67,7 @@ fun WelcomeScreen(
                 if (permissionDenied) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Photo access is needed to clean your gallery. Allow it in Settings, or try the demo.",
+                        "Photo access is needed to clean your gallery. Allow it in Settings, then try again.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = scheme.error,
@@ -79,8 +77,6 @@ fun WelcomeScreen(
                 Button(onClick = onCleanGallery, modifier = Modifier.fillMaxWidth().height(58.dp)) {
                     Text("Clean my gallery", style = MaterialTheme.typography.titleMedium)
                 }
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = onTryDemo) { Text("Try with demo photos") }
             }
         }
     }

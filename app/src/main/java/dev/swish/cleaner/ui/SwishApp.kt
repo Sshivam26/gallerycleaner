@@ -76,7 +76,7 @@ fun SwishApp(vm: SwipeViewModel = viewModel()) {
     // Returning users who already granted access skip the welcome screen and resume right away.
     LaunchedEffect(Unit) {
         if (!state.started && screen == Screen.Welcome && hasMediaAccess(context)) {
-            vm.start(demo = false)
+            vm.start()
             screen = Screen.Main
         }
     }
@@ -90,7 +90,7 @@ fun SwishApp(vm: SwipeViewModel = viewModel()) {
     ) {
         if (hasMediaAccess(context)) {
             permissionDenied = false
-            vm.start(demo = false)
+            vm.start()
             screen = Screen.Main
         } else {
             permissionDenied = true
@@ -125,15 +125,11 @@ fun SwishApp(vm: SwipeViewModel = viewModel()) {
                 permissionDenied = permissionDenied,
                 onCleanGallery = {
                     if (hasMediaAccess(context)) {
-                        vm.start(demo = false)
+                        vm.start()
                         screen = Screen.Main
                     } else {
                         permissionLauncher.launch(mediaPermissions())
                     }
-                },
-                onTryDemo = {
-                    vm.start(demo = true)
-                    screen = Screen.Main
                 },
             )
 
@@ -148,10 +144,6 @@ fun SwishApp(vm: SwipeViewModel = viewModel()) {
                     screen = Screen.Swipe
                 },
                 onOpenReview = ::openReview,
-                onExitDemo = {
-                    vm.exit()
-                    screen = Screen.Welcome
-                },
             )
 
             Screen.Swipe -> SwipeScreen(
@@ -169,19 +161,15 @@ fun SwishApp(vm: SwipeViewModel = viewModel()) {
                 onRestore = vm::restoreFromPile,
                 onBack = { screen = reviewReturn },
                 onConfirm = {
-                    if (state.isDemo) {
-                        vm.commitDeleted()
+                    val sender = vm.trashIntentSender()
+                    if (sender != null) {
+                        deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
                     } else {
-                        val sender = vm.trashIntentSender()
-                        if (sender != null) {
-                            deleteLauncher.launch(IntentSenderRequest.Builder(sender).build())
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "Deleting needs Android 11+ in this prototype",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        }
+                        Toast.makeText(
+                            context,
+                            "Moving photos to the trash needs Android 11 or newer",
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                 },
             )
@@ -198,7 +186,6 @@ private fun MainScreen(
     state: dev.swish.cleaner.SwipeUiState,
     onStart: (dev.swish.cleaner.model.Scope, dev.swish.cleaner.model.SortMode?) -> Unit,
     onOpenReview: () -> Unit,
-    onExitDemo: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -230,7 +217,6 @@ private fun MainScreen(
                     contentPadding = padding,
                     onStart = onStart,
                     onOpenReview = onOpenReview,
-                    onExitDemo = onExitDemo,
                 )
 
                 Tab.Library -> LibraryScreen(

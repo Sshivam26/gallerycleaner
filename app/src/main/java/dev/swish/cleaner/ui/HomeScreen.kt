@@ -30,7 +30,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,7 +51,6 @@ fun HomeScreen(
     contentPadding: PaddingValues,
     onStart: (Scope, SortMode?) -> Unit,
     onOpenReview: () -> Unit,
-    onExitDemo: () -> Unit,
 ) {
     val context = LocalContext.current
     val stats = state.stats
@@ -78,12 +76,11 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Swish", style = MaterialTheme.typography.headlineLarge)
                     Text(
-                        if (state.isDemo) "Demo photos" else "Gallery cleaner",
+                        "Gallery cleaner",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (state.isDemo) TextButton(onClick = onExitDemo) { Text("Exit demo") }
             }
         }
 

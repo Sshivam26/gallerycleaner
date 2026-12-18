@@ -7,12 +7,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import dev.swish.cleaner.model.MediaItem
-import dev.swish.cleaner.model.Stats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.random.Random
 
-/** Reads photos from MediaStore. Prototype scope: images only. */
+/** Reads photos from MediaStore. images only for now. */
 class MediaRepository(private val context: Context) {
 
     suspend fun loadImages(): List<MediaItem> = withContext(Dispatchers.IO) {
@@ -65,27 +63,4 @@ class MediaRepository(private val context: Context) {
         } else {
             null
         }
-}
-
-/** Generated stand-in photos so the swipe experience can be tried without permissions. */
-object DemoData {
-    fun items(count: Int = 48): List<MediaItem> {
-        val r = Random(42)
-        val now = System.currentTimeMillis()
-        val albums = listOf("Camera", "Screenshots", "WhatsApp Images", "Downloads")
-        return List(count) { i ->
-            MediaItem(
-                id = i + 1L,
-                uri = null,
-                name = "IMG_%04d.jpg".format(i + 1),
-                sizeBytes = r.nextInt(400, 9000) * 1024L,
-                // Spread over ~4 months so the month library has several tiles.
-                dateMillis = now - i * 86_400_000L * (1 + r.nextInt(5)),
-                album = albums[r.nextInt(albums.size)],
-                seed = 1000 + i * 37,
-            )
-        }
-    }
-
-    fun stats() = Stats()
 }

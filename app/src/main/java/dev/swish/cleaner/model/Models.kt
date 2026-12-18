@@ -7,7 +7,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** A photo on the device (or a generated demo "photo" when [uri] is null). */
+/** A photo on the device. A null [uri] draws generated artwork (used on the welcome screen). */
 data class MediaItem(
     val id: Long,
     val uri: Uri?,

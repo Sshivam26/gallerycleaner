@@ -37,7 +37,7 @@ import coil.compose.AsyncImage
 import dev.swish.cleaner.model.MediaItem
 import kotlin.random.Random
 
-/** Real photo via Coil, or generated artwork for demo items. */
+/** Real photo via Coil, or generated artwork when there is no uri. */
 @Composable
 fun MediaImage(item: MediaItem, modifier: Modifier = Modifier) {
     val uri = item.uri

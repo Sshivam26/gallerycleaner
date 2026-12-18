@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.IntentSender
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import dev.swish.cleaner.data.DemoData
 import dev.swish.cleaner.data.MediaRepository
 import dev.swish.cleaner.data.ProgressStore
 import dev.swish.cleaner.model.HistoryEntry
@@ -27,7 +26,6 @@ import kotlinx.coroutines.withContext
 data class SwipeUiState(
     val started: Boolean = false,
     val loading: Boolean = false,
-    val isDemo: Boolean = false,
     val sort: SortMode = SortMode.Newest,
     /** Every photo currently on the device (minus ones already deleted). */
     val all: List<MediaItem> = emptyList(),
@@ -61,44 +59,30 @@ class SwipeViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<SwipeUiState> = _state.asStateFlow()
 
     init {
-        // Persist decisions whenever they change (never while loading, never for demo data).
+        // Persist decisions whenever they change (never while the gallery is still loading).
         viewModelScope.launch(Dispatchers.Default) {
             _state
-                .map { Triple(it.started && !it.loading, it.isDemo, it.decided) }
+                .map { Pair(it.started && !it.loading, it.decided) }
                 .distinctUntilChanged()
-                .collectLatest { (ready, demo, decided) ->
-                    if (ready && !demo) store.saveDecisions(decided)
+                .collectLatest { (ready, decided) ->
+                    if (ready) store.saveDecisions(decided)
                 }
         }
     }
 
-    fun start(demo: Boolean) {
+    fun start() {
         viewModelScope.launch {
             val sort = _state.value.sort
-            _state.value = SwipeUiState(started = true, loading = true, isDemo = demo, sort = sort)
-            val items: List<MediaItem>
-            val decided: Map<Long, SwipeAction>
-            val stats: Stats
-            if (demo) {
-                items = DemoData.items()
-                decided = emptyMap()
-                stats = DemoData.stats()
-            } else {
-                items = repo.loadImages()
-                decided = withContext(Dispatchers.IO) { store.loadDecisions() }
-                stats = store.loadStats()
-            }
+            _state.value = SwipeUiState(started = true, loading = true, sort = sort)
+            val items = repo.loadImages()
+            val decided = withContext(Dispatchers.IO) { store.loadDecisions() }
+            val stats = store.loadStats()
             _state.value = openScope(
                 _state.value.copy(loading = false, all = items, decided = decided, stats = stats),
                 Scope.All,
                 sort,
             )
         }
-    }
-
-    /** Leave demo mode / forget the loaded gallery. */
-    fun exit() {
-        _state.value = SwipeUiState(sort = _state.value.sort)
     }
 
     /** Start (or resume) cleaning a part of the gallery. */
@@ -158,7 +142,7 @@ class SwipeViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** Called once the pile has really been deleted (or immediately for demo data). */
+    /** Called once the system has really moved the pile to the trash. */
     fun commitDeleted() {
         val s = _state.value
         val gone = s.pile
@@ -175,7 +159,7 @@ class SwipeViewModel(app: Application) : AndroidViewModel(app) {
             scopeTotal = s.scopeTotal - gone.count { s.scope.contains(it) },
             stats = stats,
         )
-        if (!s.isDemo) store.saveStats(stats)
+        store.saveStats(stats)
     }
 
     fun trashIntentSender(): IntentSender? =
